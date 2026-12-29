@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>You Can See Everything — Gra o Percepcji</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================
+       MOTYWY: TRYB CIEMNY (DOMYŚLNY) I JASNY
+       ========================================= */
+    :root {
+      --bg-primary: #060913;
+      --bg-secondary: #0d1326;
+      --surface: rgba(13, 19, 38, 0.78);
+      --surface-border: rgba(125, 211, 252, 0.22);
+      --text-primary: #eef6ff;
+      --text-muted: #93a7c7;
+      --accent-1: #38bdf8; /* Struktura */
+      --accent-2: #f472b6; /* Prawda */
+      --accent-3: #a78bfa; /* Echo */
+      --accent-gold: #fcd34d;
+      --shadow-glow: 0 0 28px rgba(56, 189, 248, 0.25);
+      --backdrop-overlay: rgba(4, 6, 14, 0.72);
+    }
+
+    html[data-theme="light"] {
+      --bg-primary: #eef2f9;
+      --bg-secondary: #dde6f5;
+      --surface: rgba(255, 255, 255, 0.86);
+      --surface-border: rgba(30, 58, 138, 0.16);
+      --text-primary: #0f172a;
+      --text-muted: #475569;
+      --accent-1: #0284c7;
+      --accent-2: #db2777;
+      --accent-3: #7c3aed;
+      --accent-gold: #d97706;
+      --shadow-glow: 0 8px 28px rgba(15, 23, 42, 0.12);
+      --backdrop-overlay: rgba(241, 245, 249, 0.78);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none; /* Zapobiega scrollowaniu i zoomowaniu na telefonach */
+      cursor: none;
+    }
+
+    .ui-panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-glow);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .btn-control {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--text-primary);
+      backdrop-filter: blur(10px);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-control:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-1);
+    }
+
+    .btn-control:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-3));
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.32);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 12px 30px rgba(167, 139, 250, 0.42);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .freq-btn {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.22s ease;
+      cursor: pointer;
+    }
+
+    .freq-btn.active {
+      transform: translateY(-2px);
+      color: #fff;
+    }
+
+    .freq-btn[data-freq="0"].active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.92), rgba(2, 132, 199, 0.92));
+      border-color: #7dd3fc;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+    }
+
+    .freq-btn[data-freq="1"].active {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.92), rgba(190, 24, 93, 0.92));
+      border-color: #f9a8d4;
+      box-shadow: 0 0 20px rgba(244, 114, 182, 0.45);
+    }
+
+    .freq-btn[data-freq="2"].active {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.92), rgba(109, 40, 217, 0.92));
+      border-color: #c4b5fd;
+      box-shadow: 0 0 20px rgba(167, 139, 250, 0.45);
+    }
+
+    .overlay-backdrop {
+      background: var(--backdrop-overlay);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: default;
+    }
+
+    .pulse-eye {
+      animation: eyeFloat 4s ease-in-out infinite;
+    }
+
+    @keyframes eyeFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
+    }
+
+    .toast-msg {
+      animation: toastPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    /* Na ekranach z kursorem przywróć kursor nad panelami */
+    .ui-layer {
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GŁÓWNE PŁÓTNO GRY -->
+  <canvas id="gameCanvas" aria-label="Plansza gry You Can See Everything"></canvas>
+
+  <!-- GÓRNY PASEK HUD -->
+  <header id="hudTop" class="ui-layer fixed top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-2 p-2 sm:p-4 pointer-events-none">
+    <!-- Statystyki gry (widoczne podczas rozgrywki) -->
+    <div id="gameStats" class="hidden pointer-events-auto flex items-center gap-2 sm:gap-3 flex-wrap">
+      <div class="ui-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted)">Poziom</span>
+        <span id="hudLevel" class="font-bold text-sm sm:text-base">1</span>
+      </div>
+      <div class="ui-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted)">Anomalie</span>
+        <span id="hudFound" class="font-bold text-sm sm:text-base">0/5</span>
+      </div>
+      <div class="ui-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted)">Wynik</span>
+        <span id="hudScore" class="font-bold text-sm sm:text-base">0</span>
+        <span id="hudCombo" class="hidden text-xs font-bold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">x2</span>
+      </div>
+      <div id="hudTimerWrap" class="ui-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2">
+        <span class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted)">Stabilność</span>
+        <span id="hudTimer" class="font-bold text-sm sm:text-base tabular-nums">60s</span>
+      </div>
+    </div>
+
+    <!-- Przyciski sterujące (Audio, Motyw, Autor, Pauza) -->
+    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 ml-auto">
+      <button id="btnMusic" class="btn-control rounded-xl px-2.5 py-2 sm:px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium" title="Włącz/Wyłącz muzykę ambientową">
+        <span id="iconMusic">🔇</span>
+        <span class="hidden md:inline">Muzyka</span>
+      </button>
+      <button id="btnSfx" class="btn-control rounded-xl px-2.5 py-2 sm:px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium" title="Włącz/Wyłącz efekty dźwiękowe">
+        <span id="iconSfx">🔊</span>
+        <span class="hidden md:inline">SFX</span>
+      </button>
+      <button id="btnTheme" class="btn-control rounded-xl px-2.5 py-2 sm:px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium" title="Przełącz tryb ciemny / jasny">
+        <span id="iconTheme">☀️</span>
+        <span class="hidden md:inline" id="labelTheme">Jasny</span>
+      </button>
+      <button id="btnAbout" class="btn-control rounded-xl px-2.5 py-2 sm:px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium" title="O autorze">
+        <span>ℹ️</span>
+        <span class="hidden sm:inline">Autor</span>
+      </button>
+      <button id="btnPause" class="hidden btn-control rounded-xl px-2.5 py-2 sm:px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium" title="Pauza (P / Esc)">
+        <span>⏸️</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- DOLNY PASEK: CZĘSTOTLIWOŚCI WIDZENIA (1, 2, 3) + STOPKA AUTORA -->
+  <footer id="hudBottom" class="ui-layer fixed bottom-0 left-0 right-0 z-20 flex flex-col items-center gap-2 pb-2 px-2 sm:pb-3 pointer-events-none">
+    <!-- Wybór częstotliwości (widoczny w trakcie gry) -->
+    <div id="freqBar" class="hidden pointer-events-auto ui-panel rounded-2xl p-1.5 flex items-center gap-1.5 sm:gap-2">
+      <button data-freq="0" class="freq-btn active btn-control rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-transparent">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+        <span>Struktura</span>
+        <kbd class="hidden sm:inline text-[10px] opacity-70 px-1 rounded bg-black/20">1</kbd>
+      </button>
+      <button data-freq="1" class="freq-btn btn-control rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-transparent">
+        <span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>
+        <span>Prawda</span>
+        <kbd class="hidden sm:inline text-[10px] opacity-70 px-1 rounded bg-black/20">2</kbd>
+      </button>
+      <button data-freq="2" class="freq-btn btn-control rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-transparent">
+        <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+        <span>Echo</span>
+        <kbd class="hidden sm:inline text-[10px] opacity-70 px-1 rounded bg-black/20">3</kbd>
+      </button>
+    </div>
+
+    <!-- Dyskretna stopka z autorem -->
+    <div class="pointer-events-auto text-[11px] sm:text-xs px-3 py-1 rounded-full ui-panel" style="color: var(--text-muted)">
+      Autor:
+      <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-semibold underline decoration-dotted hover:opacity-80 transition" style="color: var(--accent-1)">
+        Damian Kita
+      </a>
+      <span class="hidden sm:inline opacity-60"> • https://linktr.ee/kitadamian</span>
+    </div>
+  </footer>
+
+  <!-- KOMUNIKAT TOAST (np. odkrycie anomalii, zmiana trybu) -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none ui-panel rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium toast-msg"></div>
+
+  <!-- EKRAN STARTOWY (MENU GŁÓWNE) -->
+  <section id="startScreen" class="overlay-backdrop fixed inset-0 z-30 flex items-center justify-center p-4">
+    <div class="ui-panel rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center flex flex-col items-center gap-4 sm:gap-5">
+      <!-- Surrealistyczne logo Oka (inline SVG) -->
+      <div class="pulse-eye w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_20px_rgba(56,189,248,0.55)]">
+          <defs>
+            <linearGradient id="eyeGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#a78bfa" />
+              <stop offset="100%" stop-color="#f472b6" />
+            </linearGradient>
+          </defs>
+          <path d="M10,60 Q60,12 110,60 Q60,108 10,60 Z" fill="none" stroke="url(#eyeGrad)" stroke-width="3.5" />
+          <circle cx="60" cy="60" r="22" fill="none" stroke="url(#eyeGrad)" stroke-width="2.5" stroke-dasharray="5 3" />
+          <circle cx="60" cy="60" r="10" fill="url(#eyeGrad)" />
+          <circle cx="56" cy="56" r="3" fill="#ffffff" />
+        </svg>
+      </div>
+
+      <div>
+        <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-wider bg-gradient-to-r from-sky-400 via-violet-400 to-pink-400 bg-clip-text text-transparent">
+          YOU CAN SEE EVERYTHING
+        </h1>
+        <p class="mt-2 text-xs sm:text-sm leading-relaxed" style="color: var(--text-muted)">
+          Świat ukrywa warstwy, których zwykłe spojrzenie nie dostrzega.
+          Przesuwaj <strong>Soczewkę Percepcji</strong>, zmieniaj częstotliwości widzenia
+          (<span class="text-sky-400 font-medium">Struktura</span>,
+          <span class="text-pink-400 font-medium">Prawda</span>,
+          <span class="text-violet-400 font-medium">Echo</span>)
+          i zsynchronizuj wszystkie anomalie ukryte pod powierzchnią.
+        </p>
+      </div>
+
+      <!-- Wybór trybu rozgrywki -->
+      <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+        <button id="btnStartClassic" class="btn-primary rounded-2xl py-3.5 px-5 font-semibold text-sm sm:text-base">
+          Rozpocznij grę
+          <span class="block text-[11px] font-normal opacity-90">Stabilność percepcji na czas</span>
+        </button>
+        <button id="btnStartZen" class="btn-control rounded-2xl py-3.5 px-5 font-semibold text-sm sm:text-base">
+          Tryb Zen
+          <span class="block text-[11px] font-normal" style="color: var(--text-muted)">Bez limitu czasu, czysta obserwacja</span>
+        </button>
+      </div>
+
+      <div class="w-full text-[11px] sm:text-xs rounded-2xl p-3 text-left space-y-1" style="background: rgba(125,211,252,0.06); color: var(--text-muted)">
+        <div>🖱️ <strong>Komputer:</strong> Mysz lub WASD/Strzałki • Klawisze <strong>1 / 2 / 3</strong> zmieniają częstotliwość • <strong>P</strong> pauza</div>
+        <div>📱 <strong>Telefon:</strong> Przeciągaj palcem po ekranie • Przytrzymaj soczewkę na anomalii lub stuknij w nią</div>
+      </div>
+
+      <div class="text-xs sm:text-sm pt-1" style="color: var(--text-muted)">
+        Autor:
+        <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-semibold underline decoration-dotted hover:opacity-80" style="color: var(--accent-1)">
+          Damian Kita (linktr.ee/kitadamian)
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN PAUZY -->
+  <section id="pauseScreen" class="hidden overlay-backdrop fixed inset-0 z-30 flex items-center justify-center p-4">
+    <div class="ui-panel rounded-3xl max-w-sm w-full p-6 text-center flex flex-col gap-4">
+      <h2 class="font-display text-2xl font-bold">Pauza</h2>
+      <p class="text-sm" style="color: var(--text-muted)">Czas i percepcja zostały wstrzymane.</p>
+      <button id="btnResume" class="btn-primary rounded-2xl py-3 font-semibold">Wznów obserwację</button>
+      <button id="btnRestartPause" class="btn-control rounded-2xl py-3 font-semibold">Zacznij od nowa</button>
+      <button id="btnMenuPause" class="btn-control rounded-2xl py-3 font-semibold">Menu główne</button>
+    </div>
+  </section>
+
+  <!-- EKRAN PODSUMOWANIA (WYGRANA / PRZEGRANA / KOLEJNY POZIOM) -->
+  <section id="endScreen" class="hidden overlay-backdrop fixed inset-0 z-30 flex items-center justify-center p-4">
+    <div class="ui-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center flex flex-col items-center gap-4">
+      <div id="endIcon" class="text-5xl">👁️</div>
+      <h2 id="endTitle" class="font-display text-2xl sm:text-3xl font-bold">Widzisz wszystko</h2>
+      <p id="endSubtitle" class="text-sm" style="color: var(--text-muted)">Wszystkie anomalie zostały zsynchronizowane.</p>
+
+      <div class="w-full grid grid-cols-2 gap-3 my-1">
+        <div class="ui-panel rounded-2xl p-3">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted)">Wynik</div>
+          <div id="endScore" class="text-xl font-bold mt-0.5">0</div>
+        </div>
+        <div class="ui-panel rounded-2xl p-3">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--text-muted)">Osiągnięty poziom</div>
+          <div id="endLevel" class="text-xl font-bold mt-0.5">1</div>
+        </div>
+      </div>
+
+      <div class="w-full flex flex-col gap-2.5">
+        <button id="btnNextLevel" class="hidden btn-primary rounded-2xl py-3 font-semibold">Następny poziom</button>
+        <button id="btnPlayAgain" class="btn-primary rounded-2xl py-3 font-semibold">Zagraj ponownie</button>
+        <button id="btnEndMenu" class="btn-control rounded-2xl py-3 font-semibold">Wróć do menu</button>
+      </div>
+
+      <div class="text-xs pt-2" style="color: var(--text-muted)">
+        Autor:
+        <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-semibold underline decoration-dotted hover:opacity-80" style="color: var(--accent-1)">
+          Damian Kita — https://linktr.ee/kitadamian
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- OKNO "O AUTORZE" -->
+  <section id="aboutModal" class="hidden overlay-backdrop fixed inset-0 z-40 flex items-center justify-center p-4">
+    <div class="ui-panel rounded-3xl max-w-md w-full p-6 sm:p-7 text-center flex flex-col items-center gap-4">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 via-violet-500 to-pink-500 flex items-center justify-center text-3xl shadow-lg">
+        ✨
+      </div>
+      <h2 class="font-display text-2xl font-bold">O autorze</h2>
+      <p class="text-sm leading-relaxed" style="color: var(--text-muted)">
+        Gra <strong>„You Can See Everything”</strong> to interaktywne doświadczenie o percepcji,
+        świetle i odkrywaniu ukrytych wzorców. Została w całości stworzona w jednym pliku HTML/CSS/JS
+        z proceduralną grafiką Canvas oraz dźwiękiem generowanym na żywo przez Web Audio API.
+      </p>
+      <div class="ui-panel rounded-2xl p-4 w-full">
+        <div class="text-xs uppercase tracking-widest mb-1" style="color: var(--text-muted)">Autor</div>
+        <div class="text-lg font-bold">Damian Kita</div>
+        <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer"
+           class="mt-3 inline-flex items-center gap-2 btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold">
+          <span>https://linktr.ee/kitadamian</span>
+          <span>↗</span>
+        </a>
+      </div>
+      <button id="btnCloseAbout" class="btn-control rounded-2xl px-6 py-2.5 text-sm font-semibold">Zamknij</button>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. KONFIGURACJA CZĘSTOTLIWOŚCI WIDZENIA I POZIOMÓW
+         ========================================================= */
+      const FREQUENCIES = [
+        { id: 0, name: 'Struktura', colorDark: '#38bdf8', colorLight: '#0284c7', glow: 'rgba(56,189,248,0.5)' },
+        { id: 1, name: 'Prawda',    colorDark: '#f472b6', colorLight: '#db2777', glow: 'rgba(244,114,182,0.5)' },
+        { id: 2, name: 'Echo',      colorDark: '#a78bfa', colorLight: '#7c3aed', glow: 'rgba(167,139,250,0.5)' }
+      ];
+
+      const LEVEL_CONFIGS = [
+        { anomalies: 5, time: 65, lensRadius: 112, freqs: 1, label: 'Przebudzenie' },
+        { anomalies: 6, time: 70, lensRadius: 106, freqs: 2, label: 'Dwoistość' },
+        { anomalies: 8, time: 75, lensRadius: 100, freqs: 3, label: 'Trzy Wymiary' },
+        { anomalies: 10, time: 80, lensRadius: 94, freqs: 3, label: 'Labirynt Echa' },
+        { anomalies: 12, time: 85, lensRadius: 88, freqs: 3, label: 'Wszystkowidzenie' }
+      ];
+
+      /* =========================================================
+         2. SILNIK AUDIO (WEB AUDIO API - BEZ PLIKÓW ZEWNĘTRZNYCH)
+         ========================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.musicEnabled = false;
+          this.sfxEnabled = true;
+          this.masterGain = null;
+          this.musicGain = null;
+          this.musicNodes = [];
+          this.musicInterval = null;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.8;
+            this.masterGain.connect(this.ctx.destination);
+
+            this.musicGain = this.ctx.createGain();
+            this.musicGain.gain.value = 0.0;
+            this.musicGain.connect(this.masterGain);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return true;
+        }
+
+        toggleMusic() {
+          this.ensureContext();
+          this.musicEnabled = !this.musicEnabled;
+          if (this.musicEnabled) {
+            this.startAmbient();
+          } else {
+            this.stopAmbient();
+          }
+          return this.musicEnabled;
+        }
+
+        toggleSfx() {
+          this.sfxEnabled = !this.sfxEnabled;
+          if (this.sfxEnabled) this.playSwitch(1);
+          return this.sfxEnabled;
+        }
+
+        startAmbient() {
+          if (!this.ctx) return;
+          this.stopAmbient();
+
+          const now = this.ctx.currentTime;
+          this.musicGain.gain.cancelScheduledValues(now);
+          this.musicGain.gain.setValueAtTime(0.001, now);
+          this.musicGain.gain.exponentialRampToValueAtTime(0.24, now + 1.8);
+
+          // Głęboki dron ambientowy (dwa lekko rozstrojone oscylatory przez filtr dolnoprzepustowy)
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 340;
+          filter.Q.value = 2;
+          filter.connect(this.musicGain);
+
+          const osc1 = this.ctx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.value = 65.41; // C2
+
+          const osc2 = this.ctx.createOscillator();
+          osc2.type = 'triangle';
+          osc2.frequency.value = 98.0; // G2
+
+          const subGain = this.ctx.createGain();
+          subGain.gain.value = 0.35;
+
+          osc1.connect(filter);
+          osc2.connect(subGain);
+          subGain.connect(filter);
+
+          osc1.start();
+          osc2.start();
+
+          // Powolna modulacja filtra (efekt oddychania)
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          lfo.frequency.value = 0.08;
+          lfoGain.gain.value = 140;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+          lfo.start();
+
+          this.musicNodes = [osc1, osc2, lfo, filter, subGain, lfoGain];
+
+          // Delikatne, tajemnicze nuty dzwoneczkowe w skali molowej
+          const notes = [261.63, 311.13, 392.0, 466.16, 523.25, 622.25];
+          this.musicInterval = setInterval(() => {
+            if (!this.musicEnabled || !this.ctx) return;
+            const freq = notes[Math.floor(Math.random() * notes.length)];
+            const t = this.ctx.currentTime;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.14, t + 0.3);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+            o.connect(g);
+            g.connect(this.musicGain);
+            o.start(t);
+            o.stop(t + 3.5);
+          }, 2600);
+        }
+
+        stopAmbient() {
+          if (this.musicInterval) {
+            clearInterval(this.musicInterval);
+            this.musicInterval = null;
+          }
+          if (this.ctx && this.musicGain) {
+            const now = this.ctx.currentTime;
+            this.musicGain.gain.cancelScheduledValues(now);
+            this.musicGain.gain.setTargetAtTime(0.0001, now, 0.15);
+          }
+          setTimeout(() => {
+            this.musicNodes.forEach(n => {
+              try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {}
+            });
+            this.musicNodes = [];
+          }, 300);
+        }
+
+        playTone(freq, duration = 0.2, type = 'sine', vol = 0.15, slideTo = null) {
+          if (!this.sfxEnabled || !this.ensureContext()) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playSwitch(idx) {
+          const base = [360, 480, 600][idx % 3];
+          this.playTone(base, 0.12, 'triangle', 0.12, base * 1.2);
+        }
+
+        playScanTick(progress) {
+          const f = 320 + progress * 480;
+          this.playTone(f, 0.07, 'sine', 0.06);
+        }
+
+        playDiscover(combo = 1) {
+          const base = 523.25 * Math.min(1.8, 1 + (combo - 1) * 0.1);
+          this.playTone(base, 0.28, 'sine', 0.18, base * 1.25);
+          setTimeout(() => this.playTone(base * 1.5, 0.42, 'triangle', 0.12), 80);
+        }
+
+        playPulseWarning() {
+          this.playTone(130, 0.16, 'sawtooth', 0.06, 95);
+        }
+
+        playWin() {
+          const chord = [523.25, 659.25, 783.99, 1046.5];
+          chord.forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 0.65, 'sine', 0.14), i * 110);
+          });
+        }
+
+        playLose() {
+          this.playTone(260, 0.45, 'triangle', 0.15, 110);
+          setTimeout(() => this.playTone(190, 0.6, 'sine', 0.14, 75), 180);
+        }
+      }
+
+      const audio = new SoundEngine();
+
+      /* =========================================================
+         3. REFERENCJE DO ELEMENTÓW DOM
+         ========================================================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const elHudStats = document.getElementById('gameStats');
+      const elHudLevel = document.getElementById('hudLevel');
+      const elHudFound = document.getElementById('hudFound');
+      const elHudScore = document.getElementById('hudScore');
+      const elHudCombo = document.getElementById('hudCombo');
+      const elHudTimerWrap = document.getElementById('hudTimerWrap');
+      const elHudTimer = document.getElementById('hudTimer');
+      const elFreqBar = document.getElementById('freqBar');
+      const elBtnPause = document.getElementById('btnPause');
+      const elToast = document.getElementById('toast');
+
+      const elStartScreen = document.getElementById('startScreen');
+      const elPauseScreen = document.getElementById('pauseScreen');
+      const elEndScreen = document.getElementById('endScreen');
+      const elAboutModal = document.getElementById('aboutModal');
+
+      const elBtnMusic = document.getElementById('btnMusic');
+      const elIconMusic = document.getElementById('iconMusic');
+      const elBtnSfx = document.getElementById('btnSfx');
+      const elIconSfx = document.getElementById('iconSfx');
+      const elBtnTheme = document.getElementById('btnTheme');
+      const elIconTheme = document.getElementById('iconTheme');
+      const elLabelTheme = document.getElementById('labelTheme');
+
+      /* =========================================================
+         4. STAN GRY
+         ========================================================= */
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let theme = 'dark';
+      let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'ended'
+      let zenMode = false;
+      let levelIndex = 0;
+      let score = 0;
+      let combo = 0;
+      let comboTimer = 0;
+      let timeLeft = 65;
+      let lastSecondWarning = -1;
+      let activeFreq = 0;
+      let animTime = 0;
+      let lastFrame = performance.now();
+      let scanTickCooldown = 0;
+
+      // Soczewka Percepcji
+      const lens = {
+        x: width / 2,
+        y: height / 2,
+        targetX: width / 2,
+        targetY: height / 2,
+        radius: 112
+      };
+
+      // Sterowanie klawiaturą
+      const keys = {};
+
+      // Świat tła (gwiazdy, symbole, geometria, oczy) i anomalie
+      let bgNodes = [];
+      let anomalies = [];
+      let particles = [];
+      let ripples = [];
+      let toastTimeout = null;
+
+      /* =========================================================
+         5. POMOCNICZE FUNKCJE UI I RESPONSYWNOŚCI
+         ========================================================= */
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Dopasuj promień soczewki do rozmiaru ekranu (mobilny vs desktop)
+        const baseR = LEVEL_CONFIGS[Math.min(levelIndex, LEVEL_CONFIGS.length - 1)].lensRadius;
+        const scale = Math.min(1, Math.min(width, height) / 620);
+        lens.radius = Math.max(68, Math.round(baseR * (0.78 + 0.22 * scale)));
+
+        // Ogranicz pozycję anomalii i soczewki do ekranu
+        lens.x = Math.min(width, Math.max(0, lens.x));
+        lens.y = Math.min(height, Math.max(0, lens.y));
+        lens.targetX = Math.min(width, Math.max(0, lens.targetX));
+        lens.targetY = Math.min(height, Math.max(0, lens.targetY));
+      }
+
+      function showToast(text) {
+        elToast.textContent = text;
+        elToast.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => elToast.classList.add('hidden'), 1800);
+      }
+
+      function toggleTheme() {
+        theme = theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        elIconTheme.textContent = theme === 'dark' ? '☀️' : '🌙';
+        elLabelTheme.textContent = theme === 'dark' ? 'Jasny' : 'Ciemny';
+        audio.playSwitch(theme === 'dark' ? 0 : 2);
+      }
+
+      function setFrequency(freqIdx) {
+        if (activeFreq === freqIdx) return;
+        activeFreq = freqIdx;
+        document.querySelectorAll('.freq-btn').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.freq) === freqIdx);
+        });
+        audio.playSwitch(freqIdx);
+        ripples.push({
+          x: lens.x,
+          y: lens.y,
+          r: 10,
+          maxR: lens.radius * 1.45,
+          life: 1,
+          freq: freqIdx
+        });
+      }
+
+      function getFreqColor(freqIdx) {
+        const f = FREQUENCIES[freqIdx % FREQUENCIES.length];
+        return theme === 'dark' ? f.colorDark : f.colorLight;
+      }
+
+      /* =========================================================
+         6. GENEROWANIE ŚWIATA I ANOMALII
+         ========================================================= */
+      function generateBackgroundWorld() {
+        bgNodes = [];
+        const count = Math.min(110, Math.floor((width * height) / 9000));
+        for (let i = 0; i < count; i++) {
+          bgNodes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: 1 + Math.random() * 2.5,
+            speed: 0.2 + Math.random() * 0.6,
+            phase: Math.random() * Math.PI * 2,
+            freq: i % 3,
+            type: Math.random() < 0.16 ? 'glyph' : (Math.random() < 0.12 ? 'eye' : 'star')
+          });
+        }
+      }
+
+      function generateLevel(idx) {
+        const cfg = LEVEL_CONFIGS[idx % LEVEL_CONFIGS.length];
+        const extra = idx >= LEVEL_CONFIGS.length ? (idx - LEVEL_CONFIGS.length + 1) * 2 : 0;
+        const total = cfg.anomalies + extra;
+        timeLeft = cfg.time;
+        lastSecondWarning = -1;
+        anomalies = [];
+        particles = [];
+        ripples = [];
+
+        const marginX = Math.max(55, width * 0.08);
+        const marginTop = Math.max(92, height * 0.14);
+        const marginBottom = Math.max(110, height * 0.17);
+
+        const types = ['eye', 'prism', 'spiral', 'sigil'];
+        for (let i = 0; i < total; i++) {
+          let x, y, tries = 0;
+          do {
+            x = marginX + Math.random() * Math.max(60, width - marginX * 2);
+            y = marginTop + Math.random() * Math.max(60, height - marginTop - marginBottom);
+            tries++;
+          } while (
+            tries < 50 &&
+            anomalies.some(a => Math.hypot(a.x - x, a.y - y) < 88)
+          );
+
+          const freq = i < cfg.freqs ? i : Math.floor(Math.random() * cfg.freqs);
+          anomalies.push({
+            x,
+            y,
+            r: 22 + Math.random() * 10,
+            freq,
+            kind: types[i % types.length],
+            phase: Math.random() * Math.PI * 2,
+            progress: 0, // 0..1 synchronizacji
+            found: false,
+            revealAnim: 0
+          });
+        }
+
+        // Ustaw domyślną częstotliwość na istniejącą w poziomie
+        setFrequency(0);
+        resizeCanvas();
+        updateHud();
+      }
+
+      function updateHud() {
+        const foundCount = anomalies.filter(a => a.found).length;
+        elHudLevel.textContent = levelIndex + 1;
+        elHudFound.textContent = `${foundCount}/${anomalies.length}`;
+        elHudScore.textContent = score;
+        if (combo > 1) {
+          elHudCombo.textContent = `x${combo}`;
+          elHudCombo.classList.remove('hidden');
+        } else {
+          elHudCombo.classList.add('hidden');
+        }
+        if (zenMode) {
+          elHudTimerWrap.classList.add('hidden');
+        } else {
+          elHudTimerWrap.classList.remove('hidden');
+          const sec = Math.max(0, Math.ceil(timeLeft));
+          elHudTimer.textContent = `${sec}s`;
+          elHudTimer.style.color = sec <= 10 ? '#fb7185' : 'var(--text-primary)';
+        }
+      }
+
+      /* =========================================================
+         7. START, PAUZA, KONIEC GRY
+         ========================================================= */
+      function startGame(isZen = false) {
+        audio.ensureContext();
+        zenMode = isZen;
+        levelIndex = 0;
+        score = 0;
+        combo = 0;
+        comboTimer = 0;
+        gameState = 'playing';
+
+        elStartScreen.classList.add('hidden');
+        elPauseScreen.classList.add('hidden');
+        elEndScreen.classList.add('hidden');
+        elHudStats.classList.remove('hidden');
+        elFreqBar.classList.remove('hidden');
+        elBtnPause.classList.remove('hidden');
+
+        lens.x = width / 2;
+        lens.y = height / 2;
+        lens.targetX = width / 2;
+        lens.targetY = height / 2;
+
+        generateLevel(levelIndex);
+        showToast(zenMode ? 'Tryb Zen: odkrywaj we własnym tempie' : 'Poziom 1: Przebudzenie');
+      }
+
+      function nextLevel() {
+        levelIndex++;
+        gameState = 'playing';
+        elEndScreen.classList.add('hidden');
+        elHudStats.classList.remove('hidden');
+        elFreqBar.classList.remove('hidden');
+        elBtnPause.classList.remove('hidden');
+        generateLevel(levelIndex);
+        const cfg = LEVEL_CONFIGS[levelIndex % LEVEL_CONFIGS.length];
+        showToast(`Poziom ${levelIndex + 1}: ${cfg.label}`);
+      }
+
+      function togglePause() {
+        if (gameState === 'playing') {
+          gameState = 'paused';
+          elPauseScreen.classList.remove('hidden');
+        } else if (gameState === 'paused') {
+          gameState = 'playing';
+          elPauseScreen.classList.add('hidden');
+          lastFrame = performance.now();
+        }
+      }
+
+      function goToMenu() {
+        gameState = 'menu';
+        elStartScreen.classList.remove('hidden');
+        elPauseScreen.classList.add('hidden');
+        elEndScreen.classList.add('hidden');
+        elHudStats.classList.add('hidden');
+        elFreqBar.classList.add('hidden');
+        elBtnPause.classList.add('hidden');
+      }
+
+      function finishLevel(won) {
+        gameState = 'ended';
+        elEndScreen.classList.remove('hidden');
+        document.getElementById('endScore').textContent = score;
+        document.getElementById('endLevel').textContent = levelIndex + 1;
+
+        const elTitle = document.getElementById('endTitle');
+        const elSub = document.getElementById('endSubtitle');
+        const elIcon = document.getElementById('endIcon');
+        const btnNext = document.getElementById('btnNextLevel');
+
+        if (won) {
+          audio.playWin();
+          elIcon.textContent = '✨';
+          elTitle.textContent = 'Widzisz wszystko!';
+          elSub.textContent = `Zsynchronizowałeś wszystkie anomalie na poziomie ${levelIndex + 1}.`;
+          btnNext.classList.remove('hidden');
+        } else {
+          audio.playLose();
+          elIcon.textContent = '🌑';
+          elTitle.textContent = 'Percepcja zanikła';
+          elSub.textContent = 'Stabilność pola widzenia dobiegła końca. Spróbuj ponownie!';
+          btnNext.classList.add('hidden');
+        }
+      }
+
+      /* =========================================================
+         8. CZĄSTECZKI I EFEKT ODKRYCIA
+         ========================================================= */
+      function spawnBurst(x, y, freq) {
+        const col = getFreqColor(freq);
+        for (let i = 0; i < 24; i++) {
+          const ang = (Math.PI * 2 * i) / 24 + Math.random() * 0.2;
+          const spd = 65 + Math.random() * 140;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            size: 2 + Math.random() * 3,
+            color: col
+          });
+        }
+        ripples.push({ x, y, r: 10, maxR: 120, life: 1, freq });
+      }
+
+      function discoverAnomaly(a) {
+        if (a.found) return;
+        a.found = true;
+        a.progress = 1;
+        a.revealAnim = 1;
+
+        combo++;
+        comboTimer = 5.5;
+        const gained = 100 * combo;
+        score += gained;
+        if (!zenMode) timeLeft += 2.5; // Mały bonus stabilności
+
+        audio.playDiscover(combo);
+        spawnBurst(a.x, a.y, a.freq);
+        showToast(`Odkryto: ${FREQUENCIES[a.freq].name} (+${gained})`);
+        updateHud();
+
+        if (anomalies.every(item => item.found)) {
+          setTimeout(() => finishLevel(true), 650);
+        }
+      }
+
+      /* =========================================================
+         9. RYSOWANIE KSZTAŁTÓW SURREALISTYCZNYCH
+         ========================================================= */
+      function drawAnomalyShape(a, revealed, time) {
+        const col = getFreqColor(a.freq);
+        const pulse = 1 + Math.sin(time * 2.8 + a.phase) * 0.08;
+        const r = a.r * pulse;
+
+        ctx.save();
+        ctx.translate(a.x, a.y);
+
+        if (a.found) {
+          ctx.globalAlpha = 0.9;
+        } else if (revealed) {
+          ctx.globalAlpha = 0.92;
+        } else {
+          ctx.globalAlpha = 0.14;
+        }
+
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = revealed || a.found ? 2.2 : 1.2;
+
+        if (revealed || a.found) {
+          ctx.shadowColor = col;
+          ctx.shadowBlur = a.found ? 18 : 22;
+        }
+
+        if (a.kind === 'eye') {
+          ctx.beginPath();
+          ctx.moveTo(-r * 1.15, 0);
+          ctx.quadraticCurveTo(0, -r * 0.95, r * 1.15, 0);
+          ctx.quadraticCurveTo(0, r * 0.95, -r * 1.15, 0);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (a.kind === 'prism') {
+          ctx.rotate(time * 0.5 + a.phase);
+          ctx.beginPath();
+          for (let i = 0; i < 3; i++) {
+            const ang = (Math.PI * 2 * i) / 3 - Math.PI / 2;
+            const px = Math.cos(ang) * r;
+            const py = Math.sin(ang) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (a.kind === 'spiral') {
+          ctx.rotate(-time * 0.65 + a.phase);
+          ctx.beginPath();
+          for (let t = 0; t < Math.PI * 4.5; t += 0.2) {
+            const sr = (t / (Math.PI * 4.5)) * r;
+            const px = Math.cos(t) * sr;
+            const py = Math.sin(t) * sr;
+            if (t === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        } else {
+          // sigil
+          ctx.rotate(time * 0.4 + a.phase);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * 0.75, 0);
+          ctx.lineTo(0, r);
+          ctx.lineTo(-r * 0.75, 0);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Pierścień synchronizacji podczas skanowania
+        if (!a.found && a.progress > 0.01) {
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.arc(0, 0, r * 1.38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a.progress);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      /* =========================================================
+         10. GŁÓWNA PĘTLA AKTUALIZACJI I RENDEROWANIA
+         ========================================================= */
+      function update(dt) {
+        animTime += dt;
+
+        // Płynny ruch soczewki (mysz/dotyk)
+        const lerp = 1 - Math.exp(-dt * 14);
+        lens.x += (lens.targetX - lens.x) * lerp;
+        lens.y += (lens.targetY - lens.y) * lerp;
+
+        // Sterowanie klawiaturą (WASD / Strzałki)
+        const moveSpeed = 380;
+        if (gameState === 'playing') {
+          let moved = false;
+          if (keys['ArrowLeft'] || keys['KeyA']) { lens.targetX -= moveSpeed * dt; moved = true; }
+          if (keys['ArrowRight'] || keys['KeyD']) { lens.targetX += moveSpeed * dt; moved = true; }
+          if (keys['ArrowUp'] || keys['KeyW']) { lens.targetY -= moveSpeed * dt; moved = true; }
+          if (keys['ArrowDown'] || keys['KeyS']) { lens.targetY += moveSpeed * dt; moved = true; }
+          if (moved) {
+            lens.targetX = Math.max(0, Math.min(width, lens.targetX));
+            lens.targetY = Math.max(0, Math.min(height, lens.targetY));
+          }
+
+          // Combo timer
+          if (combo > 0) {
+            comboTimer -= dt;
+            if (comboTimer <= 0) {
+              combo = 0;
+              updateHud();
+            }
+          }
+
+          // Odliczanie czasu w trybie klasycznym
+          if (!zenMode) {
+            timeLeft -= dt;
+            const sec = Math.ceil(timeLeft);
+            if (sec <= 10 && sec > 0 && sec !== lastSecondWarning) {
+              lastSecondWarning = sec;
+              audio.playPulseWarning();
+            }
+            if (timeLeft <= 0) {
+              timeLeft = 0;
+              updateHud();
+              finishLevel(false);
+              return;
+            }
+            updateHud();
+          }
+
+          // Skanowanie anomalii wewnątrz soczewki
+          scanTickCooldown -= dt;
+          for (const a of anomalies) {
+            if (a.found) continue;
+            const dist = Math.hypot(a.x - lens.x, a.y - lens.y);
+            const insideLens = dist < lens.radius;
+            const rightFreq = a.freq === activeFreq;
+
+            if (insideLens && rightFreq) {
+              a.progress += dt * 1.18;
+              if (scanTickCooldown <= 0) {
+                audio.playScanTick(a.progress);
+                scanTickCooldown = 0.14;
+              }
+              if (a.progress >= 1) {
+                discoverAnomaly(a);
+              }
+            } else {
+              a.progress = Math.max(0, a.progress - dt * 0.55);
+            }
+          }
+        } else if (gameState === 'menu') {
+          // Delikatny autonomiczny ruch soczewki w menu głównym
+          lens.targetX = width / 2 + Math.sin(animTime * 0.55) * (width * 0.18);
+          lens.targetY = height / 2 + Math.cos(animTime * 0.42) * (height * 0.14);
+        }
+
+        // Aktualizacja cząsteczek i fal
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= dt * 1.2;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.r += (r.maxR - r.r) * dt * 4.5;
+          r.life -= dt * 1.4;
+          if (r.life <= 0) ripples.splice(i, 1);
+        }
+      }
+
+      function render() {
+        const isDark = theme === 'dark';
+
+        // 1. Tło gradientowe (surrealistyczna głębia)
+        const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, Math.max(width, height) * 0.78);
+        if (isDark) {
+          bgGrad.addColorStop(0, '#0f1833');
+          bgGrad.addColorStop(1, '#04060e');
+        } else {
+          bgGrad.addColorStop(0, '#f4f7fc');
+          bgGrad.addColorStop(1, '#d9e3f4');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. Subtelna siatka geometryczna w tle
+        ctx.save();
+        ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.045)' : 'rgba(15,23,42,0.05)';
+        ctx.lineWidth = 1;
+        const grid = 64;
+        ctx.beginPath();
+        for (let x = 0; x < width; x += grid) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, height);
+        }
+        for (let y = 0; y < height; y += grid) {
+          ctx.moveTo(0, y); ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Zewnętrzna warstwa (przygaszona poza soczewką)
+        for (const n of bgNodes) {
+          const twinkle = 0.25 + 0.35 * Math.sin(animTime * n.speed * 2 + n.phase);
+          ctx.fillStyle = isDark ? `rgba(186, 214, 255, ${twinkle * 0.28})` : `rgba(30, 58, 138, ${twinkle * 0.18})`;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Już odkryte anomalie pozostają widoczne także poza soczewką
+        for (const a of anomalies) {
+          if (a.found) {
+            drawAnomalyShape(a, true, animTime);
+          }
+        }
+
+        // 4. Przyciemnienie świata poza soczewką (efekt "widzisz wszystko" wewnątrz)
+        ctx.save();
+        ctx.fillStyle = isDark ? 'rgba(2, 4, 10, 0.42)' : 'rgba(226, 232, 240, 0.28)';
+        ctx.beginPath();
+        ctx.rect(0, 0, width, height);
+        ctx.arc(lens.x, lens.y, lens.radius, 0, Math.PI * 2, true);
+        ctx.fill();
+        ctx.restore();
+
+        // 5. WARSTWA WEWNĄTRZ SOCZEWKI PERCEPCJI
+        const freqCol = getFreqColor(activeFreq);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(lens.x, lens.y, lens.radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Lekkie rozświetlenie wnętrza soczewki kolorem aktywnej częstotliwości
+        const innerGlow = ctx.createRadialGradient(lens.x, lens.y, 10, lens.x, lens.y, lens.radius);
+        innerGlow.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255,255,255,0.45)');
+        innerGlow.addColorStop(1, isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(226,232,240,0.18)');
+        ctx.fillStyle = innerGlow;
+        ctx.fillRect(lens.x - lens.radius, lens.y - lens.radius, lens.radius * 2, lens.radius * 2);
+
+        // Ukryte węzły i połączenia dla aktywnej częstotliwości
+        const visibleNodes = bgNodes.filter(n => n.freq === activeFreq && Math.hypot(n.x - lens.x, n.y - lens.y) < lens.radius + 40);
+        ctx.strokeStyle = freqCol;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < visibleNodes.length; i++) {
+          for (let j = i + 1; j < visibleNodes.length; j++) {
+            const d = Math.hypot(visibleNodes[i].x - visibleNodes[j].x, visibleNodes[i].y - visibleNodes[j].y);
+            if (d < 105) {
+              ctx.moveTo(visibleNodes[i].x, visibleNodes[i].y);
+              ctx.lineTo(visibleNodes[j].x, visibleNodes[j].y);
+            }
+          }
+        }
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.8;
+        for (const n of visibleNodes) {
+          ctx.fillStyle = freqCol;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.size * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Ukryte anomalie (aktywnej częstotliwości są w pełni jasne, inne lekko zarysowane jako wskazówka!)
+        for (const a of anomalies) {
+          const isMatch = a.freq === activeFreq;
+          drawAnomalyShape(a, isMatch, animTime);
+        }
+
+        ctx.restore();
+
+        // 6. Obramowanie Soczewki Percepcji
+        ctx.save();
+        ctx.translate(lens.x, lens.y);
+        ctx.strokeStyle = freqCol;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = freqCol;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, lens.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Zewnętrzny obracający się przerywany pierścień
+        ctx.rotate(animTime * 0.35);
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([8, 12]);
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(0, 0, lens.radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        // Centralny celownik-punkt
+        ctx.fillStyle = freqCol;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 7. Fale i cząsteczki
+        for (const r of ripples) {
+          ctx.save();
+          ctx.strokeStyle = getFreqColor(r.freq);
+          ctx.globalAlpha = Math.max(0, r.life * 0.7);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const p of particles) {
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        if (gameState !== 'paused') {
+          update(dt);
+        }
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      /* =========================================================
+         11. OBSŁUGA ZDARZEŃ (MYSZ, DOTYK, KLAWIATURA, PRZYCISKI)
+         ========================================================= */
+      function setPointerTarget(clientX, clientY) {
+        lens.targetX = clientX;
+        lens.targetY = clientY;
+      }
+
+      function tryInstantTap(x, y) {
+        if (gameState !== 'playing') return;
+        for (const a of anomalies) {
+          if (!a.found && a.freq === activeFreq && Math.hypot(a.x - x, a.y - y) < a.r + 36) {
+            a.progress += 0.45;
+            if (a.progress >= 1) {
+              discoverAnomaly(a);
+            } else {
+              audio.playScanTick(a.progress);
+            }
+          }
+        }
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (gameState === 'playing') {
+          setPointerTarget(e.clientX, e.clientY);
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.ensureContext();
+        if (gameState === 'playing') {
+          setPointerTarget(e.clientX, e.clientY);
+          tryInstantTap(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.key === '1') setFrequency(0);
+        if (e.key === '2') setFrequency(1);
+        if (e.key === '3') setFrequency(2);
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (!elAboutModal.classList.contains('hidden')) {
+            elAboutModal.classList.add('hidden');
+          } else if (gameState === 'playing' || gameState === 'paused') {
+            togglePause();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        generateBackgroundWorld();
+      });
+
+      // Przyciski wyboru częstotliwości
+      document.querySelectorAll('.freq-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setFrequency(Number(btn.dataset.freq));
+        });
+      });
+
+      // Przyciski HUD i menu
+      elBtnMusic.addEventListener('click', () => {
+        const on = audio.toggleMusic();
+        elIconMusic.textContent = on ? '🎵' : '🔇';
+        showToast(on ? 'Muzyka ambientowa: WŁĄCZONA' : 'Muzyka ambientowa: WYŁĄCZONA');
+      });
+
+      elBtnSfx.addEventListener('click', () => {
+        const on = audio.toggleSfx();
+        elIconSfx.textContent = on ? '🔊' : '🔇';
+        showToast(on ? 'Efekty dźwiękowe: WŁĄCZONE' : 'Efekty dźwiękowe: WYŁĄCZONE');
+      });
+
+      elBtnTheme.addEventListener('click', toggleTheme);
+      elBtnPause.addEventListener('click', togglePause);
+
+      document.getElementById('btnAbout').addEventListener('click', () => {
+        elAboutModal.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseAbout').addEventListener('click', () => {
+        elAboutModal.classList.add('hidden');
+      });
+
+      document.getElementById('btnStartClassic').addEventListener('click', () => startGame(false));
+      document.getElementById('btnStartZen').addEventListener('click', () => startGame(true));
+      document.getElementById('btnResume').addEventListener('click', togglePause);
+      document.getElementById('btnRestartPause').addEventListener('click', () => startGame(zenMode));
+      document.getElementById('btnMenuPause').addEventListener('click', goToMenu);
+      document.getElementById('btnNextLevel').addEventListener('click', nextLevel);
+      document.getElementById('btnPlayAgain').addEventListener('click', () => startGame(zenMode));
+      document.getElementById('btnEndMenu').addEventListener('click', goToMenu);
+
+      /* =========================================================
+         12. INICJALIZACJA
+         ========================================================= */
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        generateBackgroundWorld();
+        lastFrame = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
